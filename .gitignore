@@ -1,0 +1,18 @@
+# Swift Package Manager build artifacts & caches
+.build/
+.swiftpm/
+
+# Built app bundle
+DeskShelf.app/
+
+# Xcode generated files & derived data
+*.xcodeproj/
+*.xcworkspace/
+DerivedData/
+*.xcuserdata
+*.xccheckout
+*.moved-aside
+
+# macOS metadata & debug symbols
+.DS_Store
+*.dSYM
