@@ -7,36 +7,83 @@ cd "${SCRIPT_DIR}"
 APP_NAME="DeskShelf"
 BUNDLE_DIR="${APP_NAME}.app"
 KEEP_BUILD_CACHE="${KEEP_BUILD_CACHE:-0}"
+UNIVERSAL="${UNIVERSAL:-0}"
+APP_VERSION="${APP_VERSION:-}"
+APP_BUILD_NUMBER="${APP_BUILD_NUMBER:-}"
 
-for arg in "$@"; do
-    case "${arg}" in
+resolve_package_version() {
+    if [[ -f "${SCRIPT_DIR}/package.json" ]]; then
+        sed -nE 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p' "${SCRIPT_DIR}/package.json" | head -n 1
+    fi
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
         --keep-cache)
             KEEP_BUILD_CACHE=1
+            shift
+            ;;
+        --universal)
+            UNIVERSAL=1
+            shift
+            ;;
+        --version)
+            if [[ $# -lt 2 ]]; then
+                echo "Error: --version requires an argument." >&2
+                exit 1
+            fi
+            APP_VERSION="$2"
+            shift 2
+            ;;
+        --build-number)
+            if [[ $# -lt 2 ]]; then
+                echo "Error: --build-number requires an argument." >&2
+                exit 1
+            fi
+            APP_BUILD_NUMBER="$2"
+            shift 2
             ;;
         -h|--help)
             cat << 'USAGE'
-Usage: ./build_app.sh [--keep-cache]
+Usage: ./build_app.sh [--keep-cache] [--universal] [--version <ver>] [--build-number <num>]
 
 Builds DeskShelf.app using SwiftPM.
 By default, intermediate build files, module caches, and SwiftPM caches are
 written to a temporary directory and automatically deleted when the build exits.
 
 Options:
-  --keep-cache   Keep incremental build cache in ./.build (or set KEEP_BUILD_CACHE=1)
-  -h, --help     Show this help message
+  --keep-cache         Keep incremental build cache in ./.build (or set KEEP_BUILD_CACHE=1)
+  --universal          Build a Universal binary (arm64 + x86_64) (or set UNIVERSAL=1)
+  --version <ver>      Set CFBundleShortVersionString (defaults to package.json version)
+  --build-number <num> Set CFBundleVersion (defaults to version)
+  -h, --help           Show this help message
 USAGE
             exit 0
             ;;
         *)
-            echo "Unknown option: ${arg}" >&2
+            echo "Unknown option: $1" >&2
             echo "Run './build_app.sh --help' for usage." >&2
             exit 1
             ;;
     esac
 done
 
+if [[ -z "${APP_VERSION}" ]]; then
+    APP_VERSION="$(resolve_package_version)"
+fi
+if [[ -z "${APP_VERSION}" ]]; then
+    APP_VERSION="0.1.0"
+fi
+if [[ -z "${APP_BUILD_NUMBER}" ]]; then
+    APP_BUILD_NUMBER="${APP_VERSION}"
+fi
+
 SWIFT_BUILD_ARGS=(-c release --disable-index-store)
 SHOW_BIN_ARGS=(-c release)
+if [[ "${UNIVERSAL}" == "1" ]]; then
+    SWIFT_BUILD_ARGS+=(--arch arm64 --arch x86_64)
+    SHOW_BIN_ARGS+=(--arch arm64 --arch x86_64)
+fi
 SCRATCH_DIR=""
 
 cleanup() {
@@ -46,6 +93,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
+ARCH_LABEL="$( [[ "${UNIVERSAL}" == "1" ]] && echo "universal" || uname -m )"
 if [[ "${KEEP_BUILD_CACHE}" != "1" ]]; then
     BASE_TMP="${TMPDIR:-/tmp}"
     SCRATCH_DIR="$(mktemp -d "${BASE_TMP%/}/deskshelf-build.XXXXXX")"
@@ -58,9 +106,9 @@ if [[ "${KEEP_BUILD_CACHE}" != "1" ]]; then
         --scratch-path "${SCRATCH_DIR}/build"
         --cache-path "${SCRATCH_DIR}/spm-cache"
     )
-    echo "==> Building ${APP_NAME} (release, ephemeral build cache)..."
+    echo "==> Building ${APP_NAME} v${APP_VERSION} (release, ${ARCH_LABEL}, ephemeral build cache)..."
 else
-    echo "==> Building ${APP_NAME} (release, keeping ./.build cache)..."
+    echo "==> Building ${APP_NAME} v${APP_VERSION} (release, ${ARCH_LABEL}, keeping ./.build cache)..."
 fi
 
 swift build "${SWIFT_BUILD_ARGS[@]}"
@@ -75,7 +123,7 @@ mkdir -p "${BUNDLE_DIR}/Contents/Resources"
 cp "${BIN_PATH}" "${BUNDLE_DIR}/Contents/MacOS/${APP_NAME}"
 chmod +x "${BUNDLE_DIR}/Contents/MacOS/${APP_NAME}"
 
-cat << 'PLIST' > "${BUNDLE_DIR}/Contents/Info.plist"
+cat << PLIST > "${BUNDLE_DIR}/Contents/Info.plist"
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -93,9 +141,9 @@ cat << 'PLIST' > "${BUNDLE_DIR}/Contents/Info.plist"
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.0</string>
+    <string>${APP_VERSION}</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>${APP_BUILD_NUMBER}</string>
     <key>LSMinimumSystemVersion</key>
     <string>13.0</string>
     <key>LSUIElement</key>

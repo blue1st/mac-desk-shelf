@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+
+jobs:
+  build:
+    name: Build & Package Check (macOS)
+    runs-on: macos-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Swift toolchain
+        run: swift --version
+
+      - name: Lint shell scripts
+        run: |
+          bash -n build_app.sh
+          bash -n clean.sh
+          bash -n scripts/create-dmg.sh
+          bash -n scripts/update-homebrew.sh
+
+      - name: Swift debug build
+        run: swift build
+
+      - name: Build Universal .app bundle
+        run: ./build_app.sh --universal
+
+      - name: Verify Universal binary & Info.plist
+        run: |
+          lipo -info DeskShelf.app/Contents/MacOS/DeskShelf
+          lipo -archs DeskShelf.app/Contents/MacOS/DeskShelf | grep -q "arm64"
+          lipo -archs DeskShelf.app/Contents/MacOS/DeskShelf | grep -q "x86_64"
+          plutil -lint DeskShelf.app/Contents/Info.plist
+
+      - name: Create DMG package
+        run: ./scripts/create-dmg.sh --arch universal

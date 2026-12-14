@@ -1,0 +1,22 @@
+{
+  "name": "mac-desk-shelf",
+  "private": true,
+  "version": "0.1.0",
+  "description": "macOS desktop shelf application for organizing icons, files, folders, and apps",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/blue1st/mac-desk-shelf.git"
+  },
+  "scripts": {
+    "build": "./build_app.sh",
+    "build:universal": "./build_app.sh --universal",
+    "dmg": "./scripts/create-dmg.sh",
+    "clean": "bash clean.sh",
+    "release": "release-it",
+    "release:beta": "release-it --preRelease=beta"
+  },
+  "devDependencies": {
+    "release-it": "^21.2.0"
+  }
+}

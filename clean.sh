@@ -72,6 +72,7 @@ done
 
 if [[ "${CLEAN_ALL}" == "1" ]]; then
     add_if_exists "${SCRIPT_DIR}/DeskShelf.app"
+    add_if_exists "${SCRIPT_DIR}/dist"
     add_if_exists "${HOME}/Library/Caches/org.swift.swiftpm"
 fi
 

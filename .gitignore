@@ -2,8 +2,13 @@
 .build/
 .swiftpm/
 
-# Built app bundle
+# Built app bundle & release packages
 DeskShelf.app/
+dist/
+*.dmg
+
+# Node.js (release-it tooling)
+node_modules/
 
 # Xcode generated files & derived data
 *.xcodeproj/
