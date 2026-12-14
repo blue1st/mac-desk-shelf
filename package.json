@@ -1,7 +1,7 @@
 {
   "name": "mac-desk-shelf",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.0.0",
   "description": "macOS desktop shelf application for organizing icons, files, folders, and apps",
   "license": "MIT",
   "repository": {
