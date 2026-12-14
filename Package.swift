@@ -13,6 +13,11 @@ let package = Package(
         .executableTarget(
             name: "DeskShelf",
             path: "Sources/DeskShelf"
+        ),
+        .testTarget(
+            name: "DeskShelfTests",
+            dependencies: ["DeskShelf"],
+            path: "Tests/DeskShelfTests"
         )
     ]
 )

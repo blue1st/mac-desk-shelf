@@ -96,6 +96,22 @@ struct CodableRect: Codable, Equatable {
     }
 }
 
+struct ShelfDisplayPlacement: Codable, Equatable {
+    /// Global AppKit screen coordinates at the time of saving.
+    var frame: CodableRect
+    /// Expanded height at the time of saving (used to keep top-edge & size intact when collapsed).
+    var expandedHeight: Double
+    /// Stable identifier of the display this shelf belonged to.
+    var displayKey: String
+    /// Horizontal offset from the display's visibleFrame.minX.
+    var relativeX: Double
+    /// Vertical offset downward from the display's visibleFrame.maxY to the shelf's top edge (frame.maxY).
+    var relativeTopOffset: Double
+    /// Display visibleFrame size at save time.
+    var displayVisibleWidth: Double
+    var displayVisibleHeight: Double
+}
+
 struct ShelfModel: Identifiable, Codable, Equatable {
     var id: UUID = UUID()
     var title: String
@@ -107,4 +123,67 @@ struct ShelfModel: Identifiable, Codable, Equatable {
     var themeColor: ShelfThemeColor = .charcoal
     var iconSize: Double = 48
     var items: [ShelfItem] = []
+    /// Saved placements keyed by display configuration signature.
+    var displayLayouts: [String: ShelfDisplayPlacement] = [:]
+    /// The display configuration signature active when `frame` was last explicitly saved.
+    var lastDisplayConfigKey: String? = nil
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case title
+        case frame
+        case isLocked
+        case isCollapsed
+        case expandedHeight
+        case opacity
+        case themeColor
+        case iconSize
+        case items
+        case displayLayouts
+        case lastDisplayConfigKey
+    }
+
+    init(
+        id: UUID = UUID(),
+        title: String,
+        frame: CodableRect,
+        isLocked: Bool = false,
+        isCollapsed: Bool = false,
+        expandedHeight: Double = 280,
+        opacity: Double = 0.65,
+        themeColor: ShelfThemeColor = .charcoal,
+        iconSize: Double = 48,
+        items: [ShelfItem] = [],
+        displayLayouts: [String: ShelfDisplayPlacement] = [:],
+        lastDisplayConfigKey: String? = nil
+    ) {
+        self.id = id
+        self.title = title
+        self.frame = frame
+        self.isLocked = isLocked
+        self.isCollapsed = isCollapsed
+        self.expandedHeight = expandedHeight
+        self.opacity = opacity
+        self.themeColor = themeColor
+        self.iconSize = iconSize
+        self.items = items
+        self.displayLayouts = displayLayouts
+        self.lastDisplayConfigKey = lastDisplayConfigKey
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        self.title = try container.decode(String.self, forKey: .title)
+        self.frame = try container.decode(CodableRect.self, forKey: .frame)
+        self.isLocked = try container.decodeIfPresent(Bool.self, forKey: .isLocked) ?? false
+        self.isCollapsed = try container.decodeIfPresent(Bool.self, forKey: .isCollapsed) ?? false
+        self.expandedHeight = try container.decodeIfPresent(Double.self, forKey: .expandedHeight) ?? 280
+        self.opacity = try container.decodeIfPresent(Double.self, forKey: .opacity) ?? 0.65
+        self.themeColor = try container.decodeIfPresent(ShelfThemeColor.self, forKey: .themeColor) ?? .charcoal
+        self.iconSize = try container.decodeIfPresent(Double.self, forKey: .iconSize) ?? 48
+        self.items = try container.decodeIfPresent([ShelfItem].self, forKey: .items) ?? []
+        self.displayLayouts = try container.decodeIfPresent([String: ShelfDisplayPlacement].self, forKey: .displayLayouts) ?? [:]
+        self.lastDisplayConfigKey = try container.decodeIfPresent(String.self, forKey: .lastDisplayConfigKey)
+    }
 }

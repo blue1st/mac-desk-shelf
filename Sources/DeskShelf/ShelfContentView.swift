@@ -50,8 +50,15 @@ struct HeaderWindowDragHandle: NSViewRepresentable {
                     let dy = currentMouse.y - startMouse.y
                     var newOrigin = NSPoint(x: startFrame.origin.x + dx, y: startFrame.origin.y + dy)
 
-                    // Optional magnetic edge snapping (12pt threshold) against screen visibleFrame
-                    if let screenFrame = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame {
+                    // Optional magnetic edge snapping (12pt threshold) against the display under the dragged shelf
+                    let proposedCenter = NSPoint(
+                        x: newOrigin.x + startFrame.width / 2,
+                        y: newOrigin.y + startFrame.height / 2
+                    )
+                    let targetScreen = NSScreen.screens.first(where: { $0.frame.contains(proposedCenter) })
+                        ?? window.screen
+                        ?? NSScreen.main
+                    if let screenFrame = targetScreen?.visibleFrame {
                         let snapThreshold: CGFloat = 12
                         if abs(newOrigin.x - screenFrame.minX) < snapThreshold {
                             newOrigin.x = screenFrame.minX

@@ -6,10 +6,22 @@ struct DeskShelfApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var store = ShelfStore.shared
     @StateObject private var launchAtLogin = LaunchAtLoginManager.shared
+    @StateObject private var updateChecker = UpdateChecker.shared
 
     var body: some Scene {
-        MenuBarExtra("DeskShelf", systemImage: "square.grid.2x2") {
-            MenuBarContentView(store: store, launchAtLogin: launchAtLogin)
+        MenuBarExtra {
+            MenuBarContentView(
+                store: store,
+                launchAtLogin: launchAtLogin,
+                updateChecker: updateChecker
+            )
+        } label: {
+            if updateChecker.shouldShowMenuBarUpdateBadge {
+                Image(systemName: "square.grid.2x2")
+                Text("↑")
+            } else {
+                Image(systemName: "square.grid.2x2")
+            }
         }
     }
 }
@@ -20,14 +32,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Keep out of the Dock; run purely as a desktop/menu-bar resident app
         NSApp.setActivationPolicy(.accessory)
         _ = ShelfStore.shared
+        UpdateChecker.shared.start()
     }
 }
 
 struct MenuBarContentView: View {
     @ObservedObject var store: ShelfStore
     @ObservedObject var launchAtLogin: LaunchAtLoginManager
+    @ObservedObject var updateChecker: UpdateChecker
 
     var body: some View {
+        if let update = updateChecker.availableUpdate {
+            Button {
+                updateChecker.presentAvailableUpdateAlert()
+            } label: {
+                Label(
+                    "アップデートがあります (v\(update.displayVersion))",
+                    systemImage: "arrow.down.circle.fill"
+                )
+            }
+
+            Divider()
+        }
+
         Button {
             store.createNewShelf()
         } label: {
@@ -59,12 +86,17 @@ struct MenuBarContentView: View {
             Divider()
             Menu("シェルフ一覧 (\(store.shelves.count))") {
                 ForEach(store.shelves) { shelf in
-                    Menu(shelf.title) {
+                    let isAutoParked = store.autoParkedShelfIDs.contains(shelf.id)
+                    let menuTitle = isAutoParked ? "\(shelf.title)（一時退避中）" : shelf.title
+                    Menu(menuTitle) {
                         Button(shelf.isLocked ? "ロック解除" : "位置をロック") {
                             store.updateShelf(shelf.id) { $0.isLocked.toggle() }
                         }
                         Button(shelf.isCollapsed ? "展開する" : "折りたたむ") {
                             store.toggleCollapse(shelf.id)
+                        }
+                        Button("メイン画面に移動") {
+                            store.bringShelfToMainScreen(id: shelf.id)
                         }
                         Divider()
                         Button("削除", role: .destructive) {
@@ -72,6 +104,38 @@ struct MenuBarContentView: View {
                         }
                     }
                 }
+            }
+        }
+
+        Divider()
+
+        Menu("ディスプレイ配置") {
+            Text("現在: \(store.currentDisplayConfig.summary)")
+
+            if !store.autoParkedShelfIDs.isEmpty {
+                Text("サブ画面のシェルフ \(store.autoParkedShelfIDs.count) 件を一時退避中")
+            }
+
+            Divider()
+
+            Button {
+                store.restoreSavedLayoutForCurrentDisplays(animated: true)
+            } label: {
+                Label("保存済みの配置に復元", systemImage: "arrow.counterclockwise")
+            }
+            .disabled(!store.hasSavedLayoutForCurrentDisplays)
+
+            Button {
+                store.saveCurrentLayoutForCurrentDisplays()
+            } label: {
+                Label("現在の配置をこの構成に記憶", systemImage: "square.and.arrow.down")
+            }
+            .disabled(store.shelves.isEmpty)
+
+            Divider()
+
+            Toggle(isOn: $store.autoRestoreDisplayLayouts) {
+                Label("ディスプレイ変更時に位置を自動復元", systemImage: "display.2")
             }
         }
 
@@ -106,6 +170,22 @@ struct MenuBarContentView: View {
         )) {
             Label("ログイン時に自動起動（常駐）", systemImage: "power")
         }
+
+        Toggle(isOn: $updateChecker.autoCheckEnabled) {
+            Label("アップデートを自動でチェック（1日ごと）", systemImage: "arrow.triangle.2.circlepath")
+        }
+
+        Button {
+            updateChecker.checkNowManually()
+        } label: {
+            Label(
+                updateChecker.isChecking ? "アップデートを確認中..." : "今すぐアップデートを確認...",
+                systemImage: "arrow.down.circle"
+            )
+        }
+        .disabled(updateChecker.isChecking)
+
+        Text("バージョン v\(updateChecker.currentVersion)")
 
         Divider()
 

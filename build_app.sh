@@ -123,6 +123,16 @@ mkdir -p "${BUNDLE_DIR}/Contents/Resources"
 cp "${BIN_PATH}" "${BUNDLE_DIR}/Contents/MacOS/${APP_NAME}"
 chmod +x "${BUNDLE_DIR}/Contents/MacOS/${APP_NAME}"
 
+ICON_SOURCE="${SCRIPT_DIR}/Assets/AppIcon.icns"
+if [[ ! -f "${ICON_SOURCE}" && -x "${SCRIPT_DIR}/scripts/generate-icon.sh" && -f "${SCRIPT_DIR}/Assets/AppIconSource.png" ]]; then
+    "${SCRIPT_DIR}/scripts/generate-icon.sh"
+fi
+if [[ -f "${ICON_SOURCE}" ]]; then
+    cp "${ICON_SOURCE}" "${BUNDLE_DIR}/Contents/Resources/AppIcon.icns"
+else
+    echo "Warning: App icon not found at ${ICON_SOURCE}; bundle will use default macOS icon." >&2
+fi
+
 cat << PLIST > "${BUNDLE_DIR}/Contents/Info.plist"
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -132,6 +142,8 @@ cat << PLIST > "${BUNDLE_DIR}/Contents/Info.plist"
     <string>ja</string>
     <key>CFBundleExecutable</key>
     <string>DeskShelf</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
     <string>com.deskshelf.desktop</string>
     <key>CFBundleInfoDictionaryVersion</key>
@@ -155,6 +167,7 @@ cat << PLIST > "${BUNDLE_DIR}/Contents/Info.plist"
 PLIST
 
 codesign --force --deep --sign - "${BUNDLE_DIR}" 2>/dev/null || true
+touch "${BUNDLE_DIR}"
 
 echo "==> Done! Built at: ${SCRIPT_DIR}/${BUNDLE_DIR}"
 if [[ "${KEEP_BUILD_CACHE}" != "1" && -d "${SCRIPT_DIR}/.build" ]]; then

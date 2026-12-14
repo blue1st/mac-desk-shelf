@@ -23,6 +23,7 @@ jobs:
           bash -n build_app.sh
           bash -n clean.sh
           bash -n scripts/create-dmg.sh
+          bash -n scripts/generate-icon.sh
           bash -n scripts/update-homebrew.sh
 
       - name: Swift debug build
@@ -37,6 +38,7 @@ jobs:
           lipo -archs DeskShelf.app/Contents/MacOS/DeskShelf | grep -q "arm64"
           lipo -archs DeskShelf.app/Contents/MacOS/DeskShelf | grep -q "x86_64"
           plutil -lint DeskShelf.app/Contents/Info.plist
+          test -f DeskShelf.app/Contents/Resources/AppIcon.icns
 
       - name: Create DMG package
         run: ./scripts/create-dmg.sh --arch universal
