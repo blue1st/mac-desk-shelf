@@ -66,7 +66,7 @@ cask "${CASK_NAME}" do
   desc "Desktop shelf app for organizing icons, files, folders, and apps on macOS"
   homepage "https://github.com/blue1st/mac-desk-shelf"
 
-  depends_on macos: ">= :ventura"
+  depends_on macos: :ventura
 
   app "DeskShelf.app"
 
